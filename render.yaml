@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: axionvest-pro
+    runtime: python
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python server.py"
+    envVars:
+      - key: FINNHUB_API_KEY
+        sync: false

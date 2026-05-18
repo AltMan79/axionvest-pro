@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AxionVest Pro - Real-Time Trading Simulator</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+    body{background:#07111f;color:white;padding:20px}
+    button,input{font:inherit}
+    .toast{position:fixed;bottom:20px;right:20px;background:#1e293b;padding:12px 24px;border-radius:12px;border-left:4px solid #10b981;z-index:10000;animation:slideIn .3s ease;font-size:14px}
+    .toast.error{border-left-color:#ef4444}
+    @keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+    .time-bar{display:flex;justify-content:space-between;gap:12px;background:#101827;padding:16px 22px;border-radius:18px;margin-bottom:18px}
+    .header{background:linear-gradient(135deg,#5b21b6,#7c3aed,#2563eb);padding:30px;border-radius:24px;margin-bottom:18px}
+    .logo{font-size:18px;letter-spacing:5px;margin-bottom:10px;color:#e9d5ff}.header h1{font-size:40px}
+    .summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}.summary-card{background:#101827;padding:22px;border-radius:20px}.summary-title{font-size:13px;color:#94a3b8;margin-bottom:10px}.summary-value{font-size:28px;font-weight:bold}.green,.positive{color:#10b981}.red,.negative{color:#ef4444}
+    .quote-status{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:10px 14px;margin:-4px 0 18px;color:#94a3b8;font-size:13px}.quote-status strong{color:white}.quote-status.live strong{color:#10b981}.quote-status.offline strong{color:#ef4444}
+    .market-bar{background:#101827;padding:12px;border-radius:16px;margin-bottom:18px;overflow-x:auto;white-space:nowrap}.market-ticker-container{display:flex;gap:30px;padding:8px}.market-item{display:inline-flex;gap:8px;padding:6px 12px;border:0;background:transparent;color:white;border-radius:8px;font-weight:bold;cursor:pointer;transition:.2s}.market-item:hover{background:#1e293b}.market-symbol{color:#94a3b8}
+    .main-grid{display:grid;grid-template-columns:300px minmax(0,1fr) 360px;gap:16px}.panel,.bottom-panel,.fund-section,.news-section{background:#101827;border-radius:22px;overflow:hidden}.watch-header{padding:18px;font-size:18px;font-weight:bold;border-bottom:1px solid #1e293b}.watch-search{padding:14px;border-bottom:1px solid #1e293b;position:relative}.watch-input,.input-field,.symbol-search input{width:100%;padding:12px;border:none;border-radius:12px;background:#1e293b;color:white;text-transform:uppercase}.watch-input,.input-field{margin-bottom:10px}.watch-add-btn,.place-btn,.symbol-search button{padding:12px;border:none;border-radius:12px;background:#2563eb;color:white;font-weight:bold;cursor:pointer}.watch-add-btn,.place-btn{width:100%}.watch-add-btn:hover,.place-btn:hover,.symbol-search button:hover{background:#3b82f6}
+    .combo-dropdown{position:absolute;top:100%;left:14px;right:14px;background:#1e293b;border-radius:12px;max-height:200px;overflow-y:auto;z-index:1000;box-shadow:0 4px 12px rgba(0,0,0,.5)}.combo-item{padding:10px 12px;cursor:pointer;border-bottom:1px solid #334155}.combo-item:hover{background:#3b82f6}
+    .watch-item{padding:14px;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;gap:12px}.watch-symbol{border:0;background:transparent;color:white;font-size:18px;font-weight:bold;cursor:pointer}.watch-symbol:hover{color:#60a5fa}.watch-price-info{text-align:right}.watch-current{font-weight:bold}.watch-change{font-size:12px}.remove-btn{padding:6px 12px;border:none;border-radius:8px;background:#dc2626;color:white;cursor:pointer}
+    .chart-panel{background:#0b1220;padding:16px;border-radius:22px}.chart-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.chart-title{font-size:24px;font-weight:bold}.symbol-search{display:flex;gap:10px;margin-bottom:14px}.chart-iframe{width:100%;height:500px;border:none;border-radius:16px}.bottom-panel{margin-top:16px}.tabs{display:flex}.tab{flex:1;padding:16px;background:#0f172a;border:none;color:white;font-weight:bold;cursor:pointer}.active-tab{background:#2563eb}.tab-content{padding:14px;overflow:auto;max-height:350px}
+    table{width:100%;border-collapse:collapse}th,td{padding:12px;border-bottom:1px solid #1e293b;text-align:left;font-size:13px}.clickable-symbol{border:0;background:transparent;padding:0;cursor:pointer;color:#60a5fa;font-weight:bold}.clickable-symbol:hover{text-decoration:underline}
+    .order-panel{padding:18px}.order-title{font-size:24px;font-weight:bold;margin-bottom:18px}.order-side{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.side-btn{padding:16px;border:none;border-radius:14px;font-size:18px;font-weight:bold;cursor:pointer;color:white;opacity:.6;transition:.25s}.buy-side{background:#065f46}.sell-side{background:#7f1d1d}.active-buy{background:#10b981!important;opacity:1!important;box-shadow:0 0 18px rgba(16,185,129,.8)}.active-sell{background:#ef4444!important;opacity:1!important;box-shadow:0 0 18px rgba(239,68,68,.8)}
+    .fund-section,.news-section{padding:18px;margin-top:14px}.fund-title,.news-title{font-size:20px;font-weight:bold;margin-bottom:18px}.info-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #1e293b}.info-row span:first-child{color:#94a3b8}.info-row span:last-child{text-align:right}.news-box{background:#1e293b;padding:14px;border-radius:14px;margin-bottom:12px;line-height:1.6}.news-source{font-size:12px;margin-top:10px;color:#94a3b8}
+    @media(max-width:1200px){.main-grid{grid-template-columns:1fr}.summary-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:700px){body{padding:12px}.summary-grid{grid-template-columns:1fr}.chart-iframe{height:350px}.header h1{font-size:28px}.symbol-search{flex-direction:column}.time-bar{flex-direction:column}.summary-value{font-size:24px}}
+  </style>
+</head>
+<body>
+  <div class="time-bar"><div id="liveDate"></div><div id="liveTime"></div></div>
+  <div class="header"><div class="logo">AXIONVEST PRO</div><h1>Real-Time Trading Simulator</h1></div>
+  <div class="summary-grid">
+    <div class="summary-card"><div class="summary-title">Account Value</div><div class="summary-value" id="accountValue">$100,000.00</div></div>
+    <div class="summary-card"><div class="summary-title">Total Return</div><div class="summary-value" id="totalReturn">+0.00%</div></div>
+    <div class="summary-card"><div class="summary-title">Cash Available</div><div class="summary-value" id="cashAvailable">$100,000.00</div></div>
+    <div class="summary-card"><div class="summary-title">Buying Power</div><div class="summary-value" id="buyingPower">$400,000.00</div></div>
+  </div>
+  <div class="quote-status offline" id="quoteStatus"><span>Price feed</span><strong>Connecting...</strong></div>
+  <div class="market-bar"><div class="market-ticker-container" id="marketTicker"></div></div>
+  <div class="main-grid">
+    <div class="panel">
+      <div class="watch-header">Custom Watchlist</div>
+      <div class="watch-search">
+        <input type="text" id="watchInput" class="watch-input" placeholder="ENTER SYMBOL..." autocomplete="off" />
+        <button class="watch-add-btn" id="addWatchBtn">Add Symbol</button>
+        <div id="comboList" class="combo-dropdown" style="display:none;"></div>
+      </div>
+      <div id="watchlistContainer"></div>
+    </div>
+    <div>
+      <div class="chart-panel">
+        <div class="chart-top"><div class="chart-title" id="chartTitle">AAPL</div><div id="currentPrice" style="font-size:20px;font-weight:bold;">$0.00</div></div>
+        <div class="symbol-search"><input type="text" id="symbolSearch" placeholder="SEARCH SYMBOL..." value="AAPL" /><button id="loadChartBtn">Load Chart</button></div>
+        <iframe id="tvframe" class="chart-iframe" title="TradingView chart" src="https://s.tradingview.com/widgetembed/?symbol=AAPL&interval=15&theme=dark&style=1"></iframe>
+      </div>
+      <div class="bottom-panel">
+        <div class="tabs"><button class="tab active-tab" data-tab="holdings">Current Holdings</button><button class="tab" data-tab="tradeLog">Trade Log</button></div>
+        <div id="holdingsContent" class="tab-content"><table id="holdingsTable"><thead><tr><th>Symbol</th><th>Qty</th><th>Avg Price</th><th>Current</th><th>Total</th><th>P&amp;L</th></tr></thead><tbody></tbody></table></div>
+        <div id="tradeContent" class="tab-content" style="display:none;"><table id="tradeTable"><thead><tr><th>Date</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>P&amp;L</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel order-panel">
+        <div class="order-title">Place Order</div>
+        <div class="order-side"><button id="buyBtn" class="side-btn buy-side active-buy">BUY</button><button id="sellBtn" class="side-btn sell-side">SELL</button></div>
+        <input type="text" id="orderSymbol" class="input-field" placeholder="Symbol" value="AAPL" />
+        <input type="number" id="orderQty" class="input-field" placeholder="Quantity" value="10" min="1" step="1" />
+        <button class="place-btn" id="placeOrderBtn">Execute Order</button>
+      </div>
+      <div class="fund-section"><div class="fund-title">Fundamentals</div><div id="fundamentals"></div></div>
+      <div class="news-section"><div class="news-title">Latest News</div><div id="news"></div></div>
+    </div>
+  </div>
+  <script>
+    const STARTING_CASH = 100000;
+    const POPULAR_SYMBOLS = ['AAPL','NVDA','TSLA','MSFT','GOOGL','AMZN','META','NFLX','AMD','INTC'];
+    const COMPANY_DATA = {
+      AAPL:{name:'Apple Inc.',sector:'Technology',industry:'Consumer Electronics',exchange:'NASDAQ',country:'United States',currency:'USD',marketCap:'$2.9T',pe:'29.8',eps:'$6.43',dividendYield:'0.5%',beta:'1.20',employees:'164,000',revenue:'$383.3B',grossMargin:'44.1%',debtToEquity:'1.87'},
+      NVDA:{name:'NVIDIA Corp.',sector:'Technology',industry:'Semiconductors',exchange:'NASDAQ',country:'United States',currency:'USD',marketCap:'$2.3T',pe:'76.4',eps:'$11.93',dividendYield:'0.0%',beta:'1.75',employees:'29,600',revenue:'$60.9B',grossMargin:'72.7%',debtToEquity:'0.25'},
+      TSLA:{name:'Tesla Inc.',sector:'Consumer Cyclical',industry:'Auto Manufacturers',exchange:'NASDAQ',country:'United States',currency:'USD',marketCap:'$560B',pe:'45.2',eps:'$3.12',dividendYield:'0.0%',beta:'2.30',employees:'140,000',revenue:'$96.8B',grossMargin:'18.2%',debtToEquity:'0.15'},
+      MSFT:{name:'Microsoft Corp.',sector:'Technology',industry:'Software Infrastructure',exchange:'NASDAQ',country:'United States',currency:'USD',marketCap:'$3.1T',pe:'36.5',eps:'$11.55',dividendYield:'0.7%',beta:'0.90',employees:'221,000',revenue:'$211.9B',grossMargin:'69.4%',debtToEquity:'0.35'},
+      GOOGL:{name:'Alphabet Inc.',sector:'Communication Services',industry:'Internet Content & Information',exchange:'NASDAQ',country:'United States',currency:'USD',marketCap:'$2.1T',pe:'26.1',eps:'$6.52',dividendYield:'0.5%',beta:'1.05',employees:'182,000',revenue:'$307.4B',grossMargin:'56.9%',debtToEquity:'0.10'},
+      AMZN:{name:'Amazon.com Inc.',sector:'Consumer Cyclical',industry:'Internet Retail',exchange:'NASDAQ',country:'United States',currency:'USD',marketCap:'$1.9T',pe:'51.4',eps:'$3.58',dividendYield:'0.0%',beta:'1.16',employees:'1,525,000',revenue:'$574.8B',grossMargin:'46.9%',debtToEquity:'0.52'},
+      META:{name:'Meta Platforms Inc.',sector:'Communication Services',industry:'Internet Content & Information',exchange:'NASDAQ',country:'United States',currency:'USD',marketCap:'$1.2T',pe:'25.3',eps:'$18.20',dividendYield:'0.4%',beta:'1.21',employees:'67,000',revenue:'$134.9B',grossMargin:'80.8%',debtToEquity:'0.25'},
+      NFLX:{name:'Netflix Inc.',sector:'Communication Services',industry:'Entertainment',exchange:'NASDAQ',country:'United States',currency:'USD',marketCap:'$270B',pe:'43.7',eps:'$14.39',dividendYield:'0.0%',beta:'1.23',employees:'13,000',revenue:'$33.7B',grossMargin:'41.5%',debtToEquity:'0.69'},
+      AMD:{name:'Advanced Micro Devices Inc.',sector:'Technology',industry:'Semiconductors',exchange:'NASDAQ',country:'United States',currency:'USD',marketCap:'$250B',pe:'52.8',eps:'$2.93',dividendYield:'0.0%',beta:'1.66',employees:'26,000',revenue:'$22.7B',grossMargin:'50.3%',debtToEquity:'0.05'},
+      INTC:{name:'Intel Corp.',sector:'Technology',industry:'Semiconductors',exchange:'NASDAQ',country:'United States',currency:'USD',marketCap:'$130B',pe:'31.5',eps:'$0.98',dividendYield:'1.6%',beta:'1.00',employees:'124,800',revenue:'$54.2B',grossMargin:'40.0%',debtToEquity:'0.49'}
+    };
+    const prices = {};
+    const previousPrices = {};
+    const quoteSources = {};
+    const quoteDetails = {};
+    const companyProfiles = {};
+    let watchlist = [];
+    let holdings = [];
+    let tradeLog = [];
+    let cashBalance = STARTING_CASH;
+    let currentSymbol = 'AAPL';
+    let currentSide = 'BUY';
+
+    const money = value => `$${Number(value).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+    const pct = value => `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`;
+    const displayMoney = value => Number.isFinite(Number(value)) ? money(value) : '--';
+    const displayPct = value => Number.isFinite(Number(value)) ? pct(value) : '--';
+    const compactNumber = value => {
+      const num = Number(value);
+      if(!Number.isFinite(num)) return value || '--';
+      if(Math.abs(num) >= 1000) return num.toLocaleString(undefined,{maximumFractionDigits:1});
+      return num.toLocaleString(undefined,{maximumFractionDigits:2});
+    };
+    const compactMoney = value => Number.isFinite(Number(value)) ? `$${compactNumber(value)}` : value || '--';
+    const isValidSymbol = symbol => /^[A-Z][A-Z0-9.-]{0,9}$/.test(symbol);
+    const normalizeSymbol = value => value.trim().toUpperCase();
+
+    function setQuoteStatus(isLive, detail){
+      const status = document.getElementById('quoteStatus');
+      status.classList.toggle('live', isLive);
+      status.classList.toggle('offline', !isLive);
+      status.querySelector('strong').textContent = isLive ? `Live - ${detail}` : `Live price unavailable - ${detail}`;
+    }
+
+    function getQuote(symbol){
+      const price = prices[symbol];
+      if(!Number.isFinite(Number(price))){
+        return { price: null, change: null, changePercent: null, isLive: false };
+      }
+      const previous = previousPrices[symbol] ?? price;
+      const change = price - previous;
+      const changePercent = previous ? (change / previous) * 100 : 0;
+      return { price, change, changePercent, isLive: quoteSources[symbol] !== 'Unavailable' };
+    }
+
+    async function fetchRealTimePrice(symbol){
+      const sameOriginUrl = `${window.location.origin}/api/quote?symbol=${encodeURIComponent(symbol)}`;
+      if(window.location.protocol.startsWith('http')){
+        try{
+          const response = await fetch(sameOriginUrl, { cache: 'no-store' });
+          if(response.ok){
+            const quote = await response.json();
+            if(Number.isFinite(Number(quote.price)) && Number(quote.price) > 0){
+              return {
+                price: Number(quote.price),
+                previousClose: Number(quote.previousClose) || Number(quote.price),
+                source: quote.source || 'Live feed'
+              };
+            }
+          }
+        }catch(error){
+          console.warn(`Local quote bridge failed for ${symbol}`, error);
+        }
+      }
+
+      try{
+        const response = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}`);
+        if(!response.ok) throw new Error('Quote service unavailable');
+        const data = await response.json();
+        const meta = data?.chart?.result?.[0]?.meta;
+        const price = Number(meta?.regularMarketPrice);
+        const previousClose = Number(meta?.previousClose || meta?.chartPreviousClose || price);
+        if(!Number.isFinite(price) || price <= 0) throw new Error('Invalid quote');
+        return { price, previousClose: Number.isFinite(previousClose) && previousClose > 0 ? previousClose : price, source: 'Yahoo Finance' };
+      }catch(error){
+        console.warn(`Live quote unavailable for ${symbol}`, error);
+        return null;
+      }
+    }
+
+    async function loadPrice(symbol){
+      if(!isValidSymbol(symbol)) return false;
+      const data = await fetchRealTimePrice(symbol);
+      if(!data){
+        delete prices[symbol];
+        delete previousPrices[symbol];
+        quoteSources[symbol] = 'Unavailable';
+        return false;
+      }
+      previousPrices[symbol] = prices[symbol] ?? data.previousClose;
+      prices[symbol] = data.price;
+      quoteSources[symbol] = data.source;
+      quoteDetails[symbol] = data;
+      return true;
+    }
+
+    async function loadCompanyProfile(symbol){
+      if(!isValidSymbol(symbol) || !window.location.protocol.startsWith('http')) return false;
+      try{
+        const response = await fetch(`${window.location.origin}/api/fundamentals?symbol=${encodeURIComponent(symbol)}`, { cache: 'no-store' });
+        if(!response.ok) return false;
+        companyProfiles[symbol] = await response.json();
+        return true;
+      }catch(error){
+        console.warn(`Fundamentals unavailable for ${symbol}`, error);
+        return false;
+      }
+    }
+
+    async function updateAllPrices(){
+      const symbolsToUpdate = [...new Set([...POPULAR_SYMBOLS, ...watchlist, ...holdings.map(h => h.symbol), currentSymbol])];
+      await Promise.all(symbolsToUpdate.map(loadPrice));
+      renderMarketTicker();
+      renderWatchlist();
+      renderHoldings();
+      renderTradeLog();
+      updateAccountSummary();
+      updateCurrentPriceDisplay();
+      updateFundamentals();
+      updateNews();
+      const liveCount = Object.values(quoteSources).filter(source => source && source !== 'Unavailable').length;
+      const totalCount = Object.keys(quoteSources).length || 1;
+      setQuoteStatus(liveCount > 0, liveCount > 0 ? `${liveCount}/${totalCount} symbols` : 'start server.py, then open http://127.0.0.1:4173/index.html');
+    }
+
+    function renderMarketTicker(){
+      const container = document.getElementById('marketTicker');
+      container.replaceChildren(...POPULAR_SYMBOLS.map(symbol => {
+        const quote = getQuote(symbol);
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'market-item';
+        item.addEventListener('click', () => selectSymbol(symbol));
+        item.innerHTML = `<span class="market-symbol"></span><span></span><span class="market-change"></span>`;
+        item.children[0].textContent = symbol;
+        item.children[1].textContent = displayMoney(quote.price);
+        item.children[2].textContent = displayPct(quote.changePercent);
+        if(quote.changePercent !== null) item.children[2].classList.add(quote.changePercent >= 0 ? 'positive' : 'negative');
+        return item;
+      }));
+    }
+
+    function renderWatchlist(){
+      const container = document.getElementById('watchlistContainer');
+      container.replaceChildren();
+      if(watchlist.length === 0){
+        const empty = document.createElement('div');
+        empty.style.cssText = 'padding:20px;text-align:center;color:#64748b;';
+        empty.textContent = 'Your watchlist is empty.';
+        container.append(empty);
+        return;
+      }
+      watchlist.forEach(symbol => {
+        const quote = getQuote(symbol);
+        const row = document.createElement('div');
+        row.className = 'watch-item';
+        row.innerHTML = `<button class="watch-symbol" type="button"></button><div style="display:flex;align-items:center;gap:15px;"><div class="watch-price-info"><div class="watch-current"></div><div class="watch-change"></div></div><button class="remove-btn" type="button">Remove</button></div>`;
+        row.querySelector('.watch-symbol').textContent = symbol;
+        row.querySelector('.watch-symbol').addEventListener('click', () => selectSymbol(symbol));
+        row.querySelector('.watch-current').textContent = displayMoney(quote.price);
+        row.querySelector('.watch-change').textContent = displayPct(quote.changePercent);
+        if(quote.changePercent !== null) row.querySelector('.watch-change').classList.add(quote.changePercent >= 0 ? 'positive' : 'negative');
+        row.querySelector('.remove-btn').addEventListener('click', () => removeFromWatchlist(symbol));
+        container.append(row);
+      });
+    }
+
+    function renderHoldings(){
+      const tbody = document.querySelector('#holdingsTable tbody');
+      tbody.replaceChildren();
+      if(holdings.length === 0){
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No holdings</td></tr>';
+        return;
+      }
+      holdings.forEach(h => {
+        const currentPrice = getQuote(h.symbol).price ?? h.avgPrice;
+        const totalValue = currentPrice * h.qty;
+        const unrealizedPL = (currentPrice - h.avgPrice) * h.qty;
+        const plPercent = h.avgPrice > 0 ? (unrealizedPL / (h.avgPrice * h.qty)) * 100 : 0;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><button class="clickable-symbol" type="button"></button></td><td></td><td></td><td></td><td></td><td></td>`;
+        tr.querySelector('button').textContent = h.symbol;
+        tr.querySelector('button').addEventListener('click', () => prepareOrderSymbol(h.symbol));
+        const cells = tr.querySelectorAll('td');
+        cells[1].textContent = h.qty;
+        cells[2].textContent = money(h.avgPrice);
+        cells[3].textContent = money(currentPrice);
+        cells[4].textContent = money(totalValue);
+        cells[5].style.color = unrealizedPL >= 0 ? '#10b981' : '#ef4444';
+        cells[5].textContent = `${unrealizedPL >= 0 ? '+' : ''}${money(unrealizedPL)} (${pct(plPercent)})`;
+        tbody.append(tr);
+      });
+    }
+
+    function renderTradeLog(){
+      const tbody = document.querySelector('#tradeTable tbody');
+      tbody.replaceChildren();
+      if(tradeLog.length === 0){
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;">No trades</td></tr>';
+        return;
+      }
+      tradeLog.slice().reverse().forEach(t => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td></td><td></td><td></td><td></td><td></td><td></td>';
+        const cells = tr.querySelectorAll('td');
+        cells[0].textContent = t.date;
+        cells[1].textContent = t.symbol;
+        cells[2].textContent = t.side;
+        cells[3].textContent = t.qty;
+        cells[4].textContent = money(t.price);
+        cells[5].style.color = t.pl >= 0 ? '#10b981' : '#ef4444';
+        cells[5].textContent = `${t.pl >= 0 ? '+' : ''}${money(t.pl)}`;
+        tbody.append(tr);
+      });
+    }
+
+    function updateAccountSummary(){
+      const holdingsValue = holdings.reduce((sum,h) => sum + h.qty * (getQuote(h.symbol).price ?? h.avgPrice), 0);
+      const accountValue = cashBalance + holdingsValue;
+      const totalReturn = ((accountValue - STARTING_CASH) / STARTING_CASH) * 100;
+      document.getElementById('accountValue').textContent = money(accountValue);
+      document.getElementById('totalReturn').textContent = pct(totalReturn);
+      document.getElementById('totalReturn').style.color = totalReturn >= 0 ? '#10b981' : '#ef4444';
+      document.getElementById('cashAvailable').textContent = money(cashBalance);
+      document.getElementById('buyingPower').textContent = money(accountValue * 4);
+    }
+
+    function updateCurrentPriceDisplay(){
+      const quote = getQuote(currentSymbol);
+      const el = document.getElementById('currentPrice');
+      el.textContent = displayMoney(quote.price);
+      el.style.color = quote.changePercent === null ? '#94a3b8' : quote.changePercent >= 0 ? '#10b981' : '#ef4444';
+    }
+
+    function updateFundamentals(){
+      const quote = getQuote(currentSymbol);
+      const liveProfile = companyProfiles[currentSymbol];
+      const profile = liveProfile || COMPANY_DATA[currentSymbol] || {
+        name:'--',
+        sector:'--',
+        industry:'--',
+        exchange:'--',
+        country:'--',
+        currency:'USD',
+        marketCap:'--',
+        pe:'--',
+        eps:'--',
+        dividendYield:'--',
+        beta:'--',
+        employees:'--',
+        revenue:'--',
+        grossMargin:'--',
+        debtToEquity:'--'
+      };
+      const rows = [
+        ['Company', profile.name],
+        ['Ticker', currentSymbol],
+        ['Exchange', profile.exchange],
+        ['Sector', profile.sector],
+        ['Industry', profile.industry],
+        ['Country', profile.country],
+        ['Currency', profile.currency],
+        ['Current Price', displayMoney(quote.price)],
+        ['Daily Change', displayPct(quote.changePercent), quote.changePercent === null ? '' : quote.changePercent >= 0 ? 'green' : 'red'],
+        ['Open', displayMoney(quoteDetails[currentSymbol]?.open)],
+        ['Day High', displayMoney(quoteDetails[currentSymbol]?.high)],
+        ['Day Low', displayMoney(quoteDetails[currentSymbol]?.low)],
+        ['Previous Close', displayMoney(quoteDetails[currentSymbol]?.previousClose)],
+        ['Market Cap', liveProfile?.marketCap ? compactMoney(liveProfile.marketCap) + 'M' : profile.marketCap],
+        ['P/E Ratio', compactNumber(profile.pe)],
+        ['EPS', compactMoney(profile.eps)],
+        ['Dividend Yield', profile.dividendYield ? `${compactNumber(profile.dividendYield)}%` : '--'],
+        ['Beta', compactNumber(profile.beta)],
+        ['Revenue / Share', liveProfile?.revenue ? compactMoney(liveProfile.revenue) : profile.revenue],
+        ['Gross Margin', liveProfile?.grossMargin ? `${compactNumber(Number(liveProfile.grossMargin) * 100)}%` : profile.grossMargin],
+        ['Debt / Equity', compactNumber(profile.debtToEquity)],
+        ['Employees', compactNumber(profile.employees)],
+        ['IPO Date', profile.ipo || '--'],
+        ['Website', profile.weburl || '--'],
+        ['Data Source', liveProfile?.source || quoteSources[currentSymbol] || '--']
+      ];
+      const container = document.getElementById('fundamentals');
+      container.replaceChildren(...rows.map(([label,value,klass]) => {
+        const row = document.createElement('div');
+        row.className = 'info-row';
+        row.innerHTML = '<span></span><span></span>';
+        row.children[0].textContent = label;
+        row.children[1].textContent = value;
+        if(klass) row.children[1].className = klass;
+        return row;
+      }));
+    }
+
+    function updateNews(){
+      const headlines = [
+        `${currentSymbol} gains momentum today`,
+        `Analysts raise ${currentSymbol} target`,
+        `${currentSymbol} posts strong earnings`,
+        `Institutions increase ${currentSymbol} holdings`,
+        `${currentSymbol} announces expansion`
+      ];
+      const container = document.getElementById('news');
+      container.replaceChildren();
+      for(let i = 0; i < 2; i++){
+        const box = document.createElement('div');
+        box.className = 'news-box';
+        box.append(document.createTextNode(headlines[Math.floor(Math.random() * headlines.length)]));
+        const source = document.createElement('div');
+        source.className = 'news-source';
+        source.textContent = `Market Desk - ${new Date().toLocaleDateString()}`;
+        box.append(source);
+        container.append(box);
+      }
+    }
+
+    function setOrderSide(side){
+      currentSide = side;
+      document.getElementById('buyBtn').classList.toggle('active-buy', side === 'BUY');
+      document.getElementById('sellBtn').classList.toggle('active-sell', side === 'SELL');
+    }
+
+    async function placeOrder(){
+      const symbol = normalizeSymbol(document.getElementById('orderSymbol').value);
+      const qty = Number(document.getElementById('orderQty').value);
+      if(!isValidSymbol(symbol)){ showToast('Invalid symbol', true); return; }
+      if(!Number.isInteger(qty) || qty <= 0){ showToast('Invalid quantity', true); return; }
+      showToast(`Loading live price for ${symbol}...`);
+      const hasPrice = await loadPrice(symbol);
+      if(!hasPrice){
+        window.alert(`Live price is unavailable for ${symbol}, so the order was not submitted.\n\nMake sure the app is opened from the Render URL and the FINNHUB_API_KEY environment variable is set.`);
+        showToast('Live price unavailable', true);
+        return;
+      }
+      const currentPrice = prices[symbol];
+      const totalCost = currentPrice * qty;
+      const message = `${currentSide} ${qty} share${qty === 1 ? '' : 's'} of ${symbol} at ${money(currentPrice)}?\n\nEstimated order value: ${money(totalCost)}`;
+      if(!window.confirm(message)){
+        showToast('Order cancelled', true);
+        return;
+      }
+      if(currentSide === 'BUY'){
+        if(cashBalance < totalCost){ showToast('Insufficient funds', true); return; }
+        cashBalance -= totalCost;
+        const existing = holdings.find(h => h.symbol === symbol);
+        if(existing){
+          const newQty = existing.qty + qty;
+          existing.avgPrice = ((existing.avgPrice * existing.qty) + (currentPrice * qty)) / newQty;
+          existing.qty = newQty;
+        }else{
+          holdings.push({ symbol, qty, avgPrice: currentPrice });
+        }
+        tradeLog.push({ date: new Date().toLocaleString(), symbol, side: 'BUY', qty, price: currentPrice, pl: 0 });
+        showToast(`Bought ${qty} ${symbol}`);
+      }else{
+        const holding = holdings.find(h => h.symbol === symbol);
+        if(!holding || holding.qty < qty){ showToast('Not enough shares', true); return; }
+        cashBalance += totalCost;
+        const realizedPL = qty * (currentPrice - holding.avgPrice);
+        holding.qty -= qty;
+        if(holding.qty === 0) holdings = holdings.filter(h => h.symbol !== symbol);
+        tradeLog.push({ date: new Date().toLocaleString(), symbol, side: 'SELL', qty, price: currentPrice, pl: realizedPL });
+        showToast(`Sold ${qty} ${symbol} | P&L ${money(realizedPL)}`);
+      }
+      document.getElementById('orderSymbol').value = symbol;
+      renderHoldings();
+      renderTradeLog();
+      updateAccountSummary();
+    }
+
+    async function selectSymbol(symbol){
+      symbol = normalizeSymbol(symbol);
+      if(!isValidSymbol(symbol)){ showToast('Invalid symbol', true); return; }
+      currentSymbol = symbol;
+      document.getElementById('chartTitle').textContent = symbol;
+      document.getElementById('symbolSearch').value = symbol;
+      document.getElementById('orderSymbol').value = symbol;
+      document.getElementById('tvframe').src = `https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(symbol)}&interval=15&theme=dark&style=1`;
+      await Promise.all([loadPrice(symbol), loadCompanyProfile(symbol)]);
+      updateCurrentPriceDisplay();
+      updateFundamentals();
+      updateNews();
+      renderMarketTicker();
+      renderWatchlist();
+    }
+
+    async function prepareOrderSymbol(symbol){
+      await selectSymbol(symbol);
+      document.getElementById('orderSymbol').value = symbol;
+      document.getElementById('orderQty').focus();
+      showToast(`${symbol} loaded in order box`);
+    }
+
+    function changeSymbol(){
+      const symbol = normalizeSymbol(document.getElementById('symbolSearch').value);
+      if(symbol) selectSymbol(symbol);
+      else showToast('Invalid symbol', true);
+    }
+
+    function showComboSuggestions(){
+      const query = normalizeSymbol(document.getElementById('watchInput').value);
+      const combo = document.getElementById('comboList');
+      combo.replaceChildren();
+      if(!query){ combo.style.display = 'none'; return; }
+      const popularMatches = POPULAR_SYMBOLS.filter(s =>
+        s.startsWith(query) ||
+        (COMPANY_DATA[s]?.name || '').toUpperCase().includes(query)
+      );
+      const matches = [...new Set([
+        ...(isValidSymbol(query) ? [query] : []),
+        ...popularMatches
+      ])].slice(0, 8);
+      if(matches.length === 0){ combo.style.display = 'none'; return; }
+      matches.forEach(sym => {
+        const item = document.createElement('div');
+        item.className = 'combo-item';
+        item.innerHTML = '<strong></strong><div style="font-size:12px;color:#cbd5e1;"></div>';
+        item.querySelector('strong').textContent = sym;
+        item.querySelector('div').textContent = COMPANY_DATA[sym]?.name || 'Add custom ticker';
+        item.addEventListener('click', () => addToWatchlist(sym));
+        combo.append(item);
+      });
+      combo.style.display = 'block';
+    }
+
+    function selectComboSymbol(symbol){
+      document.getElementById('watchInput').value = symbol;
+      document.getElementById('comboList').style.display = 'none';
+    }
+
+    async function addToWatchlist(symbolFromClick){
+      const symbol = normalizeSymbol(symbolFromClick || document.getElementById('watchInput').value);
+      if(!symbol){ showToast('Enter a symbol', true); return; }
+      if(!isValidSymbol(symbol)){ showToast('Invalid symbol format', true); return; }
+      if(watchlist.includes(symbol)){ showToast('Already added', true); return; }
+      await loadPrice(symbol);
+      watchlist.push(symbol);
+      document.getElementById('watchInput').value = '';
+      document.getElementById('comboList').style.display = 'none';
+      renderWatchlist();
+      updateAccountSummary();
+      await selectSymbol(symbol);
+      showToast(`${symbol} added to watchlist`);
+    }
+
+    function removeFromWatchlist(symbol){
+      watchlist = watchlist.filter(s => s !== symbol);
+      renderWatchlist();
+      showToast(`${symbol} removed`);
+    }
+
+    function showTab(tab){
+      document.getElementById('holdingsContent').style.display = tab === 'holdings' ? 'block' : 'none';
+      document.getElementById('tradeContent').style.display = tab === 'tradeLog' ? 'block' : 'none';
+      document.querySelectorAll('.tab').forEach(btn => btn.classList.toggle('active-tab', btn.dataset.tab === tab));
+    }
+
+    function showToast(msg,isError=false){
+      const toast = document.createElement('div');
+      toast.className = 'toast' + (isError ? ' error' : '');
+      toast.textContent = msg;
+      document.body.append(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    function updateTime(){
+      const now = new Date();
+      document.getElementById('liveDate').textContent = now.toLocaleDateString();
+      document.getElementById('liveTime').textContent = now.toLocaleTimeString();
+    }
+
+    function wireEvents(){
+      document.getElementById('addWatchBtn').addEventListener('click', addToWatchlist);
+      document.getElementById('loadChartBtn').addEventListener('click', changeSymbol);
+      document.getElementById('buyBtn').addEventListener('click', () => setOrderSide('BUY'));
+      document.getElementById('sellBtn').addEventListener('click', () => setOrderSide('SELL'));
+      document.getElementById('placeOrderBtn').addEventListener('click', placeOrder);
+      document.getElementById('watchInput').addEventListener('input', showComboSuggestions);
+      document.getElementById('watchInput').addEventListener('keydown', event => { if(event.key === 'Enter') addToWatchlist(); });
+      document.getElementById('symbolSearch').addEventListener('keydown', event => { if(event.key === 'Enter') changeSymbol(); });
+      document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
+      document.addEventListener('click', event => {
+        const combo = document.getElementById('comboList');
+        const input = document.getElementById('watchInput');
+        if(combo && !combo.contains(event.target) && event.target !== input) combo.style.display = 'none';
+      });
+    }
+
+    async function init(){
+      wireEvents();
+      updateTime();
+      setInterval(updateTime, 1000);
+      renderHoldings();
+      renderTradeLog();
+      await updateAllPrices();
+      await selectSymbol('AAPL');
+      setInterval(updateAllPrices, 10000);
+    }
+
+    init();
+  </script>
+</body>
+</html>
